@@ -1,0 +1,20 @@
+
+# Gemini 网页 + AI Studio 完整Loon域名规则
+DOMAIN-SUFFIX,gemini.google,美国手动策略
+DOMAIN-SUFFIX,gemini.google.com,美国手动策略
+DOMAIN-SUFFIX,generativeai.google,美国手动策略
+DOMAIN-SUFFIX,generativeai.google.com,美国手动策略
+DOMAIN-SUFFIX,aistudio.google.com,美国手动策略
+DOMAIN-SUFFIX,ai.google.dev,美国手动策略
+DOMAIN-SUFFIX,makersuite.google.com,美国手动策略
+DOMAIN-SUFFIX,bard.google.com,美国手动策略
+DOMAIN-SUFFIX,deepmind.com,美国手动策略
+DOMAIN-SUFFIX,deepmind.google,美国手动策略
+DOMAIN-SUFFIX,notebooklm.google.com,美国手动策略
+DOMAIN-SUFFIX,notebooklm.google,美国手动策略
+DOMAIN-SUFFIX,generativelanguage.googleapis.com,美国手动策略
+DOMAIN,geminiweb-pa.clients6.google.com,美国手动策略
+DOMAIN,alkalicore-pa.clients6.google.com,美国手动策略
+DOMAIN,alkalimakersuite-pa.clients6.google.com,美国手动策略
+DOMAIN,signaler-pa.clients6.google.com,美国手动策略
+DOMAIN,waa-pa.clients6.google.com,美国手动策略
