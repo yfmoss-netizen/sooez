@@ -25,3 +25,5 @@ DOMAIN-SUFFIX,apis.google.com,美国手动策略
 DOMAIN-SUFFIX,www.google.com,美国手动策略
 DOMAIN-SUFFIX,gstatic.com,美国手动策略
 DOMAIN-SUFFIX,googleusercontent.com,美国手动策略
+DOMAIN-SUFFIX,googleapis.com,美国时延优选
+DOMAIN-SUFFIX,google.com,美国时延优选
