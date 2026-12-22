@@ -1,11 +1,12 @@
-#!name=Soul 开屏广告与内容精简
-#!desc=过滤 Soul 开屏广告
-
+#!name=Soul 开屏广告与内容精简（完整版）
+#!desc=过滤 Soul 开屏广告、SSP 竞价、广告 CDN；关闭未成年提示弹窗；过滤系统通知与瞬间底部推广；精简冗余内容
+#!author=custom
+#!homepage=https://github.com
 [Rule]
-
+# ---- 业务 IP 白名单：防止被下方 IP 广告规则或 IP 广告库误杀 ----
 IP-CIDR,8.210.3.170/32,DIRECT,no-resolve
 IP-CIDR,47.75.72.47/32,DIRECT,no-resolve
-
+# ---- 广告域名：直接拒绝（REJECT-DICT = 返回 200 + 空 JSON 对象）----
 DOMAIN,ssp.soulapp.cn,REJECT-DICT
 DOMAIN,ad-h5-cdn.soulapp.cn,REJECT-DICT
 DOMAIN,ad-h5-station-cdn.soulapp.cn,REJECT-DICT
@@ -15,7 +16,7 @@ DOMAIN-SUFFIX,ad.soulapp.cn,REJECT-DICT
 DOMAIN-SUFFIX,soul-commercial.soulapp.cn,REJECT-DICT
 DOMAIN-SUFFIX,soul-report.soulapp.cn,REJECT-DICT
 DOMAIN-SUFFIX,marketing-openapi.soulapp.cn,REJECT-DICT
-
+# ---- 广告落地 IP（时效性差，域名规则足够后可删除本段）----
 IP-CIDR,47.56.131.76/32,REJECT-DICT,no-resolve
 IP-CIDR,47.97.215.55/32,REJECT-DICT,no-resolve
 IP-CIDR,47.99.42.29/32,REJECT-DICT,no-resolve
@@ -27,23 +28,25 @@ IP-CIDR,120.27.235.201/32,REJECT-DICT,no-resolve
 # 若发现 Soul 广告因走 QUIC/HTTP3 绕过 MitM 而复现，再取消下面这行的注释。
 # PROTOCOL,QUIC,REJECT-DROP
 [Rewrite]
-# 开屏广告配置接口：返回空字典
+# ---- 开屏广告配置接口：返回空字典 ----
 request if ${url} ~= /^https:\/\/ssp\.soulapp\.cn\/api\/q/ then reject_dict(200)
 request if ${url} ~= /^https:\/\/ssp\.soulapp\.cn\/api\/ad\/config/ then reject_dict(200)
 
 # ---- 青少年提示弹窗：显式写 false，避免 App 兜底为 true ----
 response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/soul\/global\/popup\/allConfig/ && ${response.status} == 200 then response.json.replace("data.Social_TeenagerNotion.userSwitchStatus", false) | response.json.replace("data.Social_TeenagerTest.userSwitchStatus", false) | response.json.replace("data.Social_TeenagernoticeLimit.userSwitchStatus", false)
-
-# 其余普通弹窗仍然拦截
 request if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/soul\/global\/popup\/config/ then reject_dict(200)
-
-# 青少年模式主开关
 response if ${url} ~= /^https:\/\/api-account\.soulapp\.cn\/teenager\/config/ && ${response.status} == 200 then response.json.replace("data.isPopTeenWindow", false)
 
-# 直播「星球」推荐列表：返回 200 空响应
+# ---- 系统通知：只保留互动消息，过滤官方/系统类通知 ----
+response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/notices/ && ${response.status} == 200 then response.json.jq(".data.notices |= map(select(.type == \"COMMENT_POST\" or .type == \"REPLY_COMMENT\" or .type == \"LIKE_POST\" or .type == \"LIKE_POST_COMMENT\" or .type == \"FOLLOW_YOU\" or .type == \"FOLLOWEE_PUBLISH_POST\")) | .data.noReadNoticeCounts = 0")
+
+# ---- 瞬间底部推广锚点：清空 tailAnchors（影响 TA也喜欢撸铁 / 大学生正在热聊 等）----
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq("(.data.postList[]? | .postExtModel.tailAnchors?) = []")
+
+# ---- 直播「星球」推荐列表：返回 200 空响应 ----
 request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/planet\/recListV2/ then reject(200)
 
-# 内容型接口：删除响应 JSON 顶层 data 字段
+# ---- 内容型接口：删除响应 JSON 顶层 data 字段 ----
 response if ${url} ~= /^https:\/\/(?:api-\w+|gateway-mobile-gray|post)\.soulapp\.cn\/(?:furion\/position\/content|hot\/soul\/rank|official\/scene\/module|v2\/post\/gift\/list|v\d\/post\/homepage\/guide\/card)/ then response.json.delete("data")
 response if ${url} ~= /^https:\/\/(?:api-\w+|gateway-mobile-gray|post)\.soulapp\.cn\/mobile\/app\/version\/queryIos/ then response.json.delete("data")
 [MITM]
