@@ -43,7 +43,7 @@ response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/notices/ && ${response.sta
 # ---- 瞬间底部推广锚点：清空 tailAnchors ----
 # 注意：推荐流里 tailAnchors 有两个位置（顶层 + postExtModel 内），必须都清空，
 # 否则「电台｜...」「同款贴纸 去发布」「大学生正在热聊」等顶层锚点会残留。
-response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq(".data.postList |= map(if has(\"tailAnchors\") then .tailAnchors = [] else . end | if has(\"postExtModel\") and (.postExtModel | has(\"tailAnchors\")) then .postExtModel.tailAnchors = [] else . end)")
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then reject(200)
 # 帖子详情页的 tailAnchors 在 .data 顶层（如「大家都在搜」），单独清空
 response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v3\/post\/detail/ && ${response.status} == 200 then response.json.jq(".data |= if type == \"object\" and has(\"tailAnchors\") then .tailAnchors = [] else . end")
 # 校园吧 hot/recent：帖子在 .data.posts[]（含「抽iPhone Duo」「Ta也喜欢小动物」等），同样清空两处
