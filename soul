@@ -41,9 +41,16 @@ response if ${url} ~= /^https:\/\/api-account\.soulapp\.cn\/teenager\/config/ &&
 response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/notices/ && ${response.status} == 200 then response.json.jq(".data.notices |= map(select(.type == \"COMMENT_POST\" or .type == \"REPLY_COMMENT\" or .type == \"LIKE_POST\" or .type == \"LIKE_POST_COMMENT\" or .type == \"FOLLOW_YOU\" or .type == \"FOLLOWEE_PUBLISH_POST\")) | .data.noReadNoticeCounts = 0")
 
 # ---- 瞬间底部推广锚点：清空 tailAnchors ----
-# 注意：tailAnchors 有两个位置（顶层 + postExtModel 内），必须都清空，
-# 否则「电台｜...」「同款贴纸 去发布」「同款滤镜」等顶层锚点会残留。
+# 注意：推荐流里 tailAnchors 有两个位置（顶层 + postExtModel 内），必须都清空，
+# 否则「电台｜...」「同款贴纸 去发布」「大学生正在热聊」等顶层锚点会残留。
 response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq(".data.postList |= map(if has(\"tailAnchors\") then .tailAnchors = [] else . end | if has(\"postExtModel\") and (.postExtModel | has(\"tailAnchors\")) then .postExtModel.tailAnchors = [] else . end)")
+# 帖子详情页的 tailAnchors 在 .data 顶层（如「大家都在搜」），单独清空
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v3\/post\/detail/ && ${response.status} == 200 then response.json.jq(".data |= if type == \"object\" and has(\"tailAnchors\") then .tailAnchors = [] else . end")
+
+# ---- 推荐流/首页其他引导与推广字段 ----
+# 删除：「没有感兴趣的内容? / 试试调节我的兴趣内容偏好 / 去看看」引导卡、
+#       「提曝光」推广入口、帖子顶部活动图标入口。
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq("del(.data.userRecDegreeCard, .data.postList[]?.promoteGiftModel, .data.postList[]?.promoteUrl, .data.postList[]?.promoteIconUrl, .data.postList[]?.highGradePostIconModel)")
 
 # ---- 直播「星球」推荐列表：返回 200 空响应 ----
 request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/planet\/recListV2/ then reject(200)
@@ -53,3 +60,4 @@ response if ${url} ~= /^https:\/\/(?:api-\w+|gateway-mobile-gray|post)\.soulapp\
 response if ${url} ~= /^https:\/\/(?:api-\w+|gateway-mobile-gray|post)\.soulapp\.cn\/mobile\/app\/version\/queryIos/ then response.json.delete("data")
 [MITM]
 hostname = api*.soulapp.cn,gateway-mobile-gray.soulapp.cn,post.soulapp.cn,ssp.soulapp.cn,chat-live.soulapp.cn
+
