@@ -46,6 +46,8 @@ response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/notices/ && ${response.sta
 response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq(".data.postList |= map(if has(\"tailAnchors\") then .tailAnchors = [] else . end | if has(\"postExtModel\") and (.postExtModel | has(\"tailAnchors\")) then .postExtModel.tailAnchors = [] else . end)")
 # 帖子详情页的 tailAnchors 在 .data 顶层（如「大家都在搜」），单独清空
 response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v3\/post\/detail/ && ${response.status} == 200 then response.json.jq(".data |= if type == \"object\" and has(\"tailAnchors\") then .tailAnchors = [] else . end")
+# 校园吧 hot/recent：帖子在 .data.posts[]（含「抽iPhone Duo」「Ta也喜欢小动物」等），同样清空两处
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v1\/school\/bar\/(?:hot|recent)/ && ${response.status} == 200 then response.json.jq(".data.posts |= map(if has(\"tailAnchors\") then .tailAnchors = [] else . end | if has(\"postExtModel\") and (.postExtModel | has(\"tailAnchors\")) then .postExtModel.tailAnchors = [] else . end)")
 
 # ---- 推荐流/首页其他引导与推广字段 ----
 # 删除：「没有感兴趣的内容? / 试试调节我的兴趣内容偏好 / 去看看」引导卡、
