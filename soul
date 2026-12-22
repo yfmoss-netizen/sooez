@@ -40,8 +40,10 @@ response if ${url} ~= /^https:\/\/api-account\.soulapp\.cn\/teenager\/config/ &&
 # ---- 系统通知：只保留互动消息，过滤官方/系统类通知 ----
 response if ${url} ~= /^https:\/\/api-a\.soulapp\.cn\/notices/ && ${response.status} == 200 then response.json.jq(".data.notices |= map(select(.type == \"COMMENT_POST\" or .type == \"REPLY_COMMENT\" or .type == \"LIKE_POST\" or .type == \"LIKE_POST_COMMENT\" or .type == \"FOLLOW_YOU\" or .type == \"FOLLOWEE_PUBLISH_POST\")) | .data.noReadNoticeCounts = 0")
 
-# ---- 瞬间底部推广锚点：清空 tailAnchors（影响 TA也喜欢撸铁 / 大学生正在热聊 等）----
-response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq("(.data.postList[]? | .postExtModel.tailAnchors?) = []")
+# ---- 瞬间底部推广锚点：清空 tailAnchors ----
+# 注意：tailAnchors 有两个位置（顶层 + postExtModel 内），必须都清空，
+# 否则「电台｜...」「同款贴纸 去发布」「同款滤镜」等顶层锚点会残留。
+response if ${url} ~= /^https:\/\/post\.soulapp\.cn\/v\d\/post\/(?:recommended|homepage)/ && ${response.status} == 200 then response.json.jq(".data.postList |= map(if has(\"tailAnchors\") then .tailAnchors = [] else . end | if has(\"postExtModel\") and (.postExtModel | has(\"tailAnchors\")) then .postExtModel.tailAnchors = [] else . end)")
 
 # ---- 直播「星球」推荐列表：返回 200 空响应 ----
 request if ${url} ~= /^https:\/\/chat-live\.soulapp\.cn\/live\/planet\/recListV2/ then reject(200)
